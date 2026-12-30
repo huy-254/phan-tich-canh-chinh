@@ -8,7 +8,7 @@ Chi tiết đầy đủ nằm trong `README.md` (luồng tính, bảng biến, t
 - Folder có git riêng (`.git`). Đổi code lõi (xếp lớp, `coupled_beam`, `TimoshenkoBeam`...) thì cân nhắc phần tương ứng bên đuôi ngang, nhưng **không tự sửa folder khác** khi chưa được yêu cầu.
 
 ## Quy trình chuẩn
-1. `main_CW` (MATLAB) → tần số riêng, dạng dao động, độ võng tĩnh, `equivalent_beam_full_wing.txt`.
+1. `main_CW` (MATLAB) → tần số riêng, dạng dao động, độ võng tĩnh, `equivalent_beam_full_wing.txt`, và `KQ_canh_chinh.txt/.mat` theo định dạng chung toàn UAV (`xuat_ket_qua_chung.m`, quy ước ở `../6. phan tich tong the UAV/QUY_UOC_KET_QUA.md`).
 2. `py -3 gen_apdl_for_wing_SOLSH190.py` → `APDL_for_wing_SOLSH190.inp` (ghi cả thư mục project và `E:\luan an\ve lai UAV - ANSYS\APDL canh chinh SOLSH190`).
 3. Lệnh xem kết quả trong ANSYS: `lenh_hien_thi_trong_APDL.txt`.
 4. So sánh và báo cáo (`bao_cao_so_sanh/`): `xuat_ket_qua_MATLAB.m` → `so_sanh.py` (hình + `ket_qua_so_sanh.json`) → `tao_bao_cao.py` (Word). Người dùng có thể sửa tay file Word: trước khi sinh lại, so với bản do script sinh để không mất phần sửa tay. Dùng từ "thành dầm" (không dùng "bụng dầm").
@@ -16,7 +16,7 @@ Chi tiết đầy đủ nằm trong `README.md` (luồng tính, bảng biến, t
 ## Quy ước cứng
 - Đơn vị MATLAB: SI (m, N, kg). File `.dat` airfoil (NACA 4421): mm, dây cung 800 mm.
 - Vị trí theo dây cung (x_E, xc...) tính theo **phần dây cung từ mép trước**.
-- Trục: y dọc sải (nửa cánh 0 → 8.0 m, dây cung 0.8 m đến y = 1.75 rồi thuôn còn 0.4 m), x dọc dây cung, z đứng. Bậc tự do mỗi nút `[w, w', φ, u, u']`.
+- Trục: y dọc sải (nửa cánh 0 → 8.0 m, dây cung 0.8 m đến y = 1.75 rồi thuôn còn 0.4 m), x dọc dây cung, z đứng. Bậc tự do mỗi nút `[w, w', φ, u, u', v]` (v: dọc sải, tại trục trung hòa).
 - `cross_section_analysis_CW.m` và file vật liệu là **script dùng chung workspace** với `main_CW.m`. Đặt tên biến mới cẩn thận, không ghi đè `n`, `ii`, `scale`, `stack`.
 - Xếp lớp viết dạng chuỗi với `par`; tên biến vật liệu đúng mẫu `<thuộc tính>_<vật liệu>` (`E1_UD`, `t_core`).
 - Vòng lặp mặt cắt chạy từ đầu cánh về gốc vì nội lực tích lũy từ phía ngoài.

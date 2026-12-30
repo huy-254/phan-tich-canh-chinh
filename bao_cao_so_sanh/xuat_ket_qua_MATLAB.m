@@ -101,11 +101,14 @@ mass_tot = sum(m_full*dy);
 %% 2. Tinh: tai thiet ke (deflection cua coupled_beam) va 100 N tai dau mut phai
 xi_mid = (0.22125 + 0.710625)/2;                     % hop luc 100 N chia deu 2 bung dam
 F_tip = zeros(GDof,1);
-F_tip(5*numel(y_full)-4) = 100;                      % w cua nut y = +8
-F_tip(5*numel(y_full)-2) = 100*(x_E_full(end) - xi_mid)*c_full(end);   % phi > 0: mep truoc len
+F_tip(ndof*(numel(y_full)-1)+1) = 100;                      % w cua nut y = +8
+F_tip(ndof*(numel(y_full)-1)+3) = 100*(x_E_full(end) - xi_mid)*c_full(end);   % phi > 0: mep truoc len
 defl_tip = zeros(GDof,1);
 defl_tip(activeDof) = stiffness(activeDof,activeDof)\F_tip(activeDof);
 defl_design = deflection;
+% so_sanh.py doc 5 bac tu do moi nut [w theta phi u psi]: bo bac tu do doc truc v khi luu
+dof5 = setdiff(1:GDof, 6:ndof:GDof);
+defl_design = defl_design(dof5); defl_tip = defl_tip(dof5); Vf = Vf(dof5,:); mode_energy = mode_energy(1:3,:);
 
 %% 3. Ghi ket qua
 xi_spar = [0.22125 0.710625];

@@ -26,9 +26,13 @@ EI_xz_full = mirror(EI_xz(:)');
 z_E_full = mirror(z_E(:)');
 zc_full = mirror(zc_airfoil(:)');
 
+% Keo nen doc truc
+EA_full = mirror(EA(:)');
+
 elementLength = dy;
 numberElements = length(y_full)-1;
-GDof = 5*(numberElements+1); % [w theta phi u psi]
+ndof = 6;                         % bac tu do moi nut: [w theta phi u psi v]
+GDof = ndof*(numberElements+1);
 
 % Gia tri trung binh tren phan tu
 avg = @(p) (p(2:end)+p(1:end-1))/2;
@@ -46,16 +50,16 @@ EI_xz_elem = avg(EI_xz_full);
 %stiffess matrix and mass matrix
 [stiffness,mass]=...
     BernoulliBeam(GDof, numberElements, elementLength, EI_x_elem, m_elem, GJ_elem, Im_elem, e,...
-    EI_z_elem, EI_xz_elem, e_z);
+    EI_z_elem, EI_xz_elem, e_z, avg(EA_full));
 
 % [stiffness,mass] = TimoshenkoBeam(GDof, numberElements, elementLength, EI_x_elem, m_elem, ...
-%     GJ_elem, Im_elem, e, EI_z_elem, EI_xz_elem, e_z, avg(kGA_full), avg(rhoI_full));
+%     GJ_elem, Im_elem, e, EI_z_elem, EI_xz_elem, e_z, avg(EA_full), avg(kGA_full), avg(rhoI_full));
 
 %boundary conditions and solution
-% Lien ket voi than tai y = +-fix_loc: ngam ca 5 bac tu do (giong D,ALL,ALL ben ANSYS)
+% Lien ket voi than tai y = +-fix_loc: ngam ca 6 bac tu do (giong D,ALL,ALL ben ANSYS)
 node_fix_R = n_half + round(fix_loc/dy);
 node_fix_L = n_half - round(fix_loc/dy);
-prescribedDof = [5*node_fix_L-4:5*node_fix_L 5*node_fix_R-4:5*node_fix_R];
+prescribedDof = [ndof*(node_fix_L-1)+(1:ndof) ndof*(node_fix_R-1)+(1:ndof)];
 activeDof = setdiff((1:GDof)',prescribedDof);
 [V,Df] = eig(stiffness(activeDof,activeDof),...
     mass(activeDof,activeDof));
@@ -70,7 +74,7 @@ V_all(activeDof,:) = V(:,ii);
 % xuat hien 2 lan; eig tra ve to hop tuy y (vd. chi 1 ben dao dong). Chieu
 % khong gian cua moi cum tan so trung nhau len phan doi xung va phan doi xung.
 % Phep phan chieu y -> -y: w(-y) = w(y), theta(-y) = -theta(y), phi(-y) = phi(y),
-% u(-y) = u(y), psi(-y) = -psi(y)
+% u(-y) = u(y), psi(-y) = -psi(y), v(-y) = -v(y)
 mode_type = strings(1,modeNumber_f);
 k = 1;
 while k <= modeNumber_f
@@ -80,8 +84,8 @@ while k <= modeNumber_f
     end
     W = V_all(:,k:j);
     W_mir = zeros(size(W));
-    for d = 1:5 % phan chieu: dao thu tu nut, doi dau theta va psi
-        W_mir(d:5:end,:) = flipud(W(d:5:end,:))*(1-2*(d==2 || d==5));
+    for d = 1:ndof % phan chieu: dao thu tu nut, doi dau theta, psi va v
+        W_mir(d:ndof:end,:) = flipud(W(d:ndof:end,:))*(1-2*(d==2 || d==5 || d==6));
     end
     if j > k % cum tan so trung nhau: tao co so doi xung / phan doi xung
         [Us,Ss,~] = svd((W+W_mir)/2,'econ');
@@ -113,12 +117,12 @@ Vf = V_all(:,1:modeNumber_f);
 
 % Dang dao dong chiem uu the cua tung mode: theo dong nang tren khoi cheo
 % cua ma tran khoi luong ung voi tung nhom bac tu do
-dof_group = {sort([1:5:GDof 2:5:GDof]), 3:5:GDof, sort([4:5:GDof 5:5:GDof])};
-group_name = ["uon dung", "xoan", "uon ngang"];
+dof_group = {sort([1:ndof:GDof 2:ndof:GDof]), 3:ndof:GDof, sort([4:ndof:GDof 5:ndof:GDof]), 6:ndof:GDof};
+group_name = ["uon dung", "xoan", "uon ngang", "doc truc"];
 mode_kind = strings(1,modeNumber_f);
-mode_energy = zeros(3,modeNumber_f); % ty le dong nang [uon dung; xoan; uon ngang]
+mode_energy = zeros(4,modeNumber_f); % ty le dong nang [uon dung; xoan; uon ngang; doc truc]
 for kk = 1:modeNumber_f
-    for g = 1:3
+    for g = 1:4
         id = dof_group{g};
         mode_energy(g,kk) = Vf(id,kk)'*mass(id,id)*Vf(id,kk);
     end
@@ -126,6 +130,10 @@ for kk = 1:modeNumber_f
     [~,g] = max(mode_energy(:,kk));
     mode_kind(kk) = group_name(g);
 end
+
+% Tan so doc truc: v khong ghep voi cac bac tu do khac nen giai rieng
+dof_v = setdiff(6:ndof:GDof, prescribedDof);
+Df_v = sort(sqrt(eig(stiffness(dof_v,dof_v), mass(dof_v,dof_v))))/2/pi;
 
 % Force matrix
 % Bo phan luc lien ket ra khoi F_shear, M_t: o mo hinh toan canh phan luc
@@ -149,7 +157,7 @@ Mt_full = mirror(Mt_mat);
 Mt_full(n_half) = 2*Mt_mat(1);
 
 force_mat = zeros(GDof,1);
-force_mat(1:5:end) = F_full';
-force_mat(3:5:end) = Mt_full';
+force_mat(1:ndof:end) = F_full';
+force_mat(3:ndof:end) = Mt_full';
 deflection = zeros(GDof,1);
 deflection(activeDof) = (stiffness(activeDof,activeDof))\force_mat(activeDof);

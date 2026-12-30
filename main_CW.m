@@ -174,17 +174,18 @@ modeNumber_f = 20;
 coupled_beam
 
 % In tan so, kieu doi xung va dang dao dong chiem uu the cua tung mode
-% Ba cot cuoi: ty le dong nang cua tung nhom bac tu do
-tbl_head = sprintf(' %4s | %11s | %-13s | %-13s | %9s | %9s | %9s ',...
-    'Mode', 'Tan so (Hz)', 'Doi xung', 'Dang dao dong', 'Uon dung', 'Xoan', 'Uon ngang');
+% Bon cot cuoi: ty le dong nang cua tung nhom bac tu do
+tbl_head = sprintf(' %4s | %11s | %-13s | %-13s | %9s | %9s | %9s | %9s ',...
+    'Mode', 'Tan so (Hz)', 'Doi xung', 'Dang dao dong', 'Uon dung', 'Xoan', 'Uon ngang', 'Doc truc');
 tbl_line = regexprep(tbl_head, '[^|]', '-');
 tbl_line(tbl_line == '|') = '+';
 fprintf('Tan so rieng:\n%s\n%s\n', tbl_head, tbl_line);
 for kk = 1:modeNumber_f
-    fprintf(' %4d | %11.3f | %-13s | %-13s | %8.0f%% | %8.0f%% | %8.0f%% \n', kk, Df(kk),...
+    fprintf(' %4d | %11.3f | %-13s | %-13s | %8.0f%% | %8.0f%% | %8.0f%% | %8.0f%% \n', kk, Df(kk),...
         mode_type(kk), mode_kind(kk), 100*mode_energy(:,kk));
 end
 fprintf('%s\n\n', tbl_line);
+fprintf('Tan so doc truc dau tien (Hz):%s\n', sprintf(' %.3f', Df_v(1:4)));
 fprintf('Tong khoi luong canh: %.3f kg\n', sum(m_full*dy));
 
 % Ve mode shape
@@ -212,9 +213,9 @@ for kk = 1:modeNumber_f
     figure
     hold on
     mode_deflec = Vf(:,kk);
-    w_mode = mode_deflec(1:5:end)';
-    phi_mode = mode_deflec(3:5:end)';
-    u_mode = mode_deflec(4:5:end)';
+    w_mode = mode_deflec(1:ndof:end)';
+    phi_mode = mode_deflec(3:ndof:end)';
+    u_mode = mode_deflec(4:ndof:end)';
     scale_mode = min(w_plot_max/max(max(abs([w_mode u_mode])),eps),...
         phi_plot_max/max(max(abs(phi_mode)),eps));
     w_mode = scale_mode*w_mode;
@@ -267,7 +268,6 @@ end
 % (toa do x tuyet doi = x_LE - x_E*c)
 % EI: uon dung (quanh truc x), EI_z: uon ngang (quanh truc z), EI_xz: uon xien
 % z_E, z_C: z cua truc trung hoa va trong tam (phan day cung, he toa do airfoil)
-EA_full = mirror(EA(:)');
 x_N_full = mirror(x_N(:)');
 beam_data = [y_full; c_full; x_LE_full; EI_full; GJ_full; EA_full;...
     m_full; Im_full; x_E_full; xc_full; EI_z_full; EI_xz_full; x_N_full; z_E_full; zc_full]';
@@ -280,3 +280,32 @@ fprintf(fid, '%12s %12s %12s %14s %14s %14s %12s %12s %12s %12s %14s %14s %12s %
 fprintf(fid, ['%12.4f %12.4f %12.4f %14.6e %14.6e %14.6e %12.6f %12.6e %12.6f %12.6f',...
     ' %14.6e %14.6e %12.6f %12.6f %12.6f\n'], beam_data');
 fclose(fid);
+
+%% Xuat ket qua theo dinh dang chung cua toan UAV (xem xuat_ket_qua_chung.m)
+% He chung: X ve phia duoi, Y sang phai, Z len. Truc x cua canh huong ve truoc nen
+%   X = goc(1) + x_LE(goc canh) - x,  UX = -u, UZ = w, RX = theta, RY = phi, RZ = psi
+goc = [0 0 0];      % [m] vi tri mep truoc tai y = 0 trong he chung (X = 0 suy tu vi tri 2 vach
+                    % dam canh cua boom/than; Z = 0 la GIA THIET, can doi chieu CATIA)
+xa = @(xi) goc(1) + x_LE_full(n_half) - (x_LE_full - xi.*c_full);   % X tuyet doi cua diem co phan day cung xi
+za = @(zeta) goc(3) + zeta.*c_full;
+d_x = (xc_full - x_E_full).*c_full;     % trong tam C so voi tam cat S theo X
+d_z = (zc_full - z_E_full).*c_full;     % ... theo Z (z cua S lay bang z cua truc trung hoa)
+J2 = rhoI_full - m_full.*d_z.^2;                    % chuyen truc tu N, S ve C
+J1 = Im_full - m_full.*(d_x.^2 + d_z.^2);
+Y = goc(2) + y_full; k_inf = Inf(size(y_full));     % GA2 = Inf: chua ke bien dang cat khi uon ngang
+kq = struct('ten', 'canh_chinh', 'truc', [0 1 0; -1 0 0; 0 0 1], 'nut_ngam', [node_fix_L node_fix_R]);
+kq.bang = [y_full; xa(x_N_full); Y; za(z_E_full); xa(x_E_full); Y; za(z_E_full); xa(xc_full); Y; za(zc_full); ...
+    EA_full; EI_full; EI_z_full; EI_xz_full; GJ_full; k_inf; kGA_full; m_full; J1; J2; J1 - J2]';
+% [w theta phi u psi v] -> [UX UY UZ RX RY RZ] tai S; v dat tai N nen phai doi ve S
+d_NS = ((x_N_full - x_E_full).*c_full)';            % x_S - x_N (x huong ve truoc)
+g6 = @(q) [-q(4:ndof:end), q(6:ndof:end) - d_NS.*q(5:ndof:end), q(1:ndof:end), ...
+    q(2:ndof:end), q(3:ndof:end), q(5:ndof:end)];
+kq.f = reshape(Df(1:modeNumber_f), [], 1);
+kq.mode = zeros(length(y_full), 6, modeNumber_f);
+for kk = 1:modeNumber_f
+    kq.mode(:,:,kk) = g6(Vf(:,kk)/sqrt(Vf(:,kk)'*mass*Vf(:,kk)));   % khoi luong mode = 1
+end
+kq.f_doc_truc = Df_v(1:4);
+kq.tinh = g6(deflection);
+kq.ten_tinh = {'tai thiet ke'};
+xuat_ket_qua_chung(kq, 'KQ_canh_chinh')

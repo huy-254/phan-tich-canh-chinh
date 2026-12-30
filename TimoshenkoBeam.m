@@ -1,9 +1,9 @@
 %................................................................
 function [stiffness,mass] = ...
-    TimoshenkoBeam(GDof,numberElements,LElem,EI,rhoA,GIp,Im,e,EIz,EIxz,ez,kGA,rhoI)
+    TimoshenkoBeam(GDof,numberElements,LElem,EI,rhoA,GIp,Im,e,EIz,EIxz,ez,EA,kGA,rhoI)
 % Dam Timoshenko uon - xoan (cung cach dung voi BernoulliBeam)
-%   Bac tu do moi nut: [w theta phi u psi] (nhu BernoulliBeam)
-%   EI, rhoA, GIp, Im, e, EIz, EIxz, ez : nhu BernoulliBeam (gia tri tren tung phan tu)
+%   Bac tu do moi nut: [w theta phi u psi v] (nhu BernoulliBeam)
+%   EI, rhoA, GIp, Im, e, EIz, EIxz, ez, EA : nhu BernoulliBeam (gia tri tren tung phan tu)
 %   kGA  : do cung cat ngang hieu dung kappa*G*A (N), Inf -> bo qua bien dang cat
 %   rhoI : quan tinh xoay cua mat cat quanh truc uon (kg.m), = sum(rho*z^2*dA)
 %
@@ -15,10 +15,10 @@ function [stiffness,mass] = ...
 %   Hermite). So hang uon xien int(EIxz*theta'*u''): theta' lay tu ham dang
 %   Timoshenko (khong phai w'' Hermite, vi theta khong bang w' khi co bien dang cat).
 
-if nargin < 12 || isempty(kGA)
+if nargin < 13 || isempty(kGA)
     kGA = Inf(size(EI));
 end
-if nargin < 13 || isempty(rhoI)
+if nargin < 14 || isempty(rhoI)
     rhoI = zeros(size(EI));
 end
 if isscalar(kGA),  kGA  = kGA*ones(size(EI));  end
@@ -29,10 +29,11 @@ stiffness = zeros(GDof);
 L = LElem;
 for j = 1:numberElements
     % elementDof: element degrees of freedom (Dof)
-    elementDof = (j*5-4:(j+1)*5);
-    iw = elementDof([1 2 6 7]);  % w, theta
-    ip = elementDof([3 8]);      % phi
-    iu = elementDof([4 5 9 10]); % u, psi
+    elementDof = (j*6-5:(j+1)*6);
+    iw = elementDof([1 2 7 8]);  % w, theta
+    ip = elementDof([3 9]);      % phi
+    iu = elementDof([4 5 10 11]); % u, psi
+    iv = elementDof([6 12]);     % v
     p = 12*EI(j)/(kGA(j)*L^2);   % Phi = 0 khi kGA = Inf
 
     % Do cung uon + cat
@@ -97,6 +98,8 @@ for j = 1:numberElements
     stiffness(iw,iw) = stiffness(iw,iw) + k1;
     stiffness(ip,ip) = stiffness(ip,ip) + k2;
     stiffness(iu,iu) = stiffness(iu,iu) + k3;
+    stiffness(iv,iv) = stiffness(iv,iv) + EA(j)/L*[1 -1; -1 1];
+    mass(iv,iv) = mass(iv,iv) + rhoA(j)*L*[1/3 1/6; 1/6 1/3];
     stiffness(iw,iu) = stiffness(iw,iu) + k4;
     stiffness(iu,iw) = stiffness(iu,iw) + k4;
     mass(iw,iw) = mass(iw,iw) + m1;

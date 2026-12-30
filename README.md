@@ -116,7 +116,7 @@ Theo toàn cánh (`coupled_beam.m`), nút trung tâm y = 0 có chỉ số `n_hal
 |---|---|
 | `y_full`, `c_full`, `x_E_full`, ... | Dữ liệu đã lấy đối xứng |
 | `Df` | Tần số riêng (Hz), tăng dần |
-| `Vf` | Dạng dao động; nút `i` có `w = Vf(5i-4)`, `w' = Vf(5i-3)`, `φ = Vf(5i-2)`, `u = Vf(5i-1)`, `u' = Vf(5i)` (`u` theo phương x, hướng về phía trước) |
+| `Vf` | Dạng dao động; nút `i` có `w = Vf(6i-5)`, `w' = Vf(6i-4)`, `φ = Vf(6i-3)`, `u = Vf(6i-2)`, `u' = Vf(6i-1)`, `v = Vf(6i)` (`u` theo phương x, hướng về phía trước; `v` dọc sải, tại trục trung hòa) |
 | `mode_type`, `mode_kind`, `mode_energy` | Đối xứng / phản đối xứng; dạng chiếm ưu thế (uốn đứng / xoắn / uốn ngang) và tỷ lệ động năng tương ứng |
 | `deflection` | Chuyển vị tĩnh dưới tải, cùng cách đánh chỉ số |
 
